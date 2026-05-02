@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motivation Countdown</title>
+    <!-- Using Tailwind CSS for layout utilities -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Base Styles & Typography */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(-45deg, #1a1c2c, #4a1942, #2c3e50, #0f2027);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            overflow: hidden; 
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Animations */
+        @keyframes pulseNumber {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); color: #ff9ff3; text-shadow: 0 0 20px rgba(255, 159, 243, 0.8); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pulse-num {
+            animation: pulseNumber 0.5s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-up {
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+
+        @keyframes celebrateGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.2); }
+            50% { box-shadow: 0 0 50px rgba(255, 215, 0, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.2); }
+        }
+
+        .celebration-mode {
+            animation: celebrateGlow 2s infinite;
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 215, 0, 0.5);
+        }
+
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .cute-btn {
+            background: linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%);
+            color: white;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .cute-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 25px rgba(142, 45, 226, 0.4);
+            filter: brightness(1.2);
+        }
+
+        .cute-btn:disabled {
+            background: rgba(255, 255, 255, 0.05);
+            cursor: not-allowed;
+            color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+            transform: scale(0.98);
+        }
+
+        /* Intro Section Transitions */
+        #intro-section {
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #intro-section.hidden-state {
+            opacity: 0;
+            transform: translateY(-20px);
+            pointer-events: none;
+            /* Using visibility hidden after transition to keep layout clean if needed */
+            visibility: hidden;
+        }
+
+        .font-poppins {
+            font-family: 'Poppins', sans-serif;
+        }
+    </style>
+</head>
+<body class="p-4 relative">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Content Wrapper: Forced single-screen layout -->
+    <div class="z-10 flex flex-col items-center w-full max-w-lg">
+        
+        <!-- Intro Section -->
+        <div id="intro-section" class="text-center mb-4 md:mb-6 flex flex-col items-center">
+            <h1 class="font-poppins text-2xl md:text-4xl font-extrabold text-white drop-shadow-xl mb-2 tracking-tight">
+                ✨ Reverse Motivation
+            </h1>
+            <p class="font-poppins text-xs md:text-sm text-white/70 font-medium max-w-xs md:max-w-md leading-relaxed">
+                A moment to reset and refocus. Every second counts.
+            </p>
+        </div>
+
+        <!-- Glass Card: Compact sizing for mobile screens -->
+        <div id="card" class="glass-card w-full max-w-xs md:max-w-sm rounded-[2rem] p-6 md:p-10 flex flex-col items-center justify-center min-h-[220px] md:min-h-[280px] relative text-center">
+            
+            <div id="number-display" class="text-6xl md:text-8xl font-black text-white drop-shadow-md mb-2 leading-none select-none transition-colors duration-300">
+                ✨
+            </div>
+            
+            <div id="message-display" class="text-lg md:text-xl font-bold text-white h-10 flex items-center justify-center select-none bg-gradient-to-r from-pink-300 to-blue-200 bg-clip-text text-transparent">
+                Tap start to begin.
+            </div>
+            
+        </div>
+
+        <!-- Controls: Always visible -->
+        <div class="w-full flex justify-center">
+            <button id="start-btn" class="cute-btn mt-6 md:mt-10 px-10 py-3 md:py-4 rounded-full text-base md:text-lg font-bold tracking-wide">
+                Start Countdown
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const messages = {
+            10: "Let’s go 💪", 9: "Stay focused 👀", 8: "You got this 🔥", 7: "Keep pushing 🚀",
+            6: "Almost there 😤", 5: "Halfway 💥", 4: "Don’t stop 🙌", 3: "Finish strong ⚡",
+            2: "So close 😳", 1: "Last step 🏁", 0: "YOU DID IT 🎉"
+        };
+
+        const numberDisplay = document.getElementById('number-display');
+        const messageDisplay = document.getElementById('message-display');
+        const startBtn = document.getElementById('start-btn');
+        const card = document.getElementById('card');
+        const canvas = document.getElementById('confetti-canvas');
+        const introSection = document.getElementById('intro-section');
+        const ctx = canvas.getContext('2d');
+
+        let currentCount = 10;
+        let timer = null;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTick() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.08);
+            gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        }
+
+        function playCelebration() {
+            if (!audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+                setTimeout(() => {
+                    const osc = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    osc.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                    gainNode.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 0.05);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.5);
+                }, i * 100);
+            });
+        }
+
+        // --- Confetti Logic ---
+        let particles = [];
+        const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#1dd1a1'];
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = canvas.width / 2; this.y = canvas.height / 2;
+                const angle = Math.random() * Math.PI * 2; const speed = Math.random() * 10 + 3;
+                this.vx = Math.cos(angle) * speed; this.vy = Math.sin(angle) * speed - 5;
+                this.size = Math.random() * 6 + 4; this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.gravity = 0.3; this.drag = 0.98; this.life = 1.0; this.decay = Math.random() * 0.02 + 0.01;
+                this.rotation = Math.random() * 360;
+            }
+            update() {
+                this.vx *= this.drag; this.vy *= this.drag; this.vy += this.gravity;
+                this.x += this.vx; this.y += this.vy; this.life -= this.decay;
+            }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y); ctx.rotate((this.rotation * Math.PI) / 180);
+                ctx.globalAlpha = Math.max(0, this.life); ctx.fillStyle = this.color;
+                ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size); ctx.restore();
+            }
+        }
+
+        function initConfetti() {
+            particles = Array.from({ length: 80 }, () => new Particle());
+            requestAnimationFrame(animateConfetti);
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => { p.update(); p.draw(); });
+            if (particles.length > 0) requestAnimationFrame(animateConfetti);
+        }
+
+        function updateUI() {
+            numberDisplay.textContent = currentCount;
+            messageDisplay.textContent = messages[currentCount];
+            numberDisplay.classList.remove('animate-pulse-num');
+            void numberDisplay.offsetWidth; // Trigger reflow
+            numberDisplay.classList.add('animate-pulse-num');
+            messageDisplay.classList.remove('animate-fade-up');
+            void messageDisplay.offsetWidth;
+            messageDisplay.classList.add('animate-fade-up');
+        }
+
+        function startCountdown() {
+            initAudio();
+            introSection.classList.add('hidden-state'); // Fade out heading
+            
+            clearInterval(timer);
+            currentCount = 10;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            card.classList.remove('celebration-mode');
+            numberDisplay.style.color = '#ffffff';
+            
+            startBtn.disabled = true;
+            startBtn.textContent = "Focusing...";
+            
+            updateUI();
+            playTick();
+            timer = setInterval(() => {
+                currentCount--;
+                updateUI();
+                if (currentCount > 0) playTick();
+                else {
+                    clearInterval(timer);
+                    endCountdown();
+                }
+            }, 1000);
+        }
+
+        function endCountdown() {
+            playCelebration();
+            initConfetti();
+            numberDisplay.style.color = '#feca57';
+            card.classList.add('celebration-mode');
+            
+            // Pop heading back in
+            setTimeout(() => {
+                introSection.style.visibility = 'visible';
+                introSection.classList.remove('hidden-state');
+                startBtn.disabled = false;
+                startBtn.textContent = "Repeat Ritual ↺";
+            }, 500);
+        }
+
+        startBtn.addEventListener('click', startCountdown);
+    </script>
+</body>
+</html>
